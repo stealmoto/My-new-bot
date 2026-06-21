@@ -14,8 +14,8 @@ from apscheduler.schedulers.asyncio import AsyncIOScheduler
 
 # --- КОНФИГУРАЦИЯ ---
 # Вставь свои данные прямо сюда, чтобы не настраивать переменные окружения
-BOT_TOKEN = 'ВСТАВЬ_СЮДА_СВОЙ_ТОКЕН'
-MY_ID = 123456789  # ВСТАВЬ СЮДА СВОЙ ID (ТОЛЬКО ЦИФРЫ)
+BOT_TOKEN = '8092276245:AAHAvFTy2YxgcHxB-MSyZ7sip_aQtEQDZMs'
+MY_ID = 486550604
 
 RSI_PERIOD = 14
 RSI_OVERSOLD = 30
