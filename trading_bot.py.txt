@@ -1,0 +1,59 @@
+import os
+import asyncio
+import logging
+from datetime import datetime
+import yfinance as yf
+import pandas as pd
+import matplotlib.pyplot as plt
+import matplotlib.dates as mdates
+from io import BytesIO
+from aiogram import Bot, Dispatcher, types, F
+from aiogram.filters import Command
+from aiogram.types import BufferedInputFile
+from apscheduler.schedulers.asyncio import AsyncIOScheduler
+
+# --- КОНФИГУРАЦИЯ ---
+# Вставь свои данные прямо сюда, чтобы не настраивать переменные окружения
+BOT_TOKEN = 'ВСТАВЬ_СЮДА_СВОЙ_ТОКЕН'
+MY_ID = 123456789  # ВСТАВЬ СЮДА СВОЙ ID (ТОЛЬКО ЦИФРЫ)
+
+RSI_PERIOD = 14
+RSI_OVERSOLD = 30
+RSI_OVERBOUGHT = 70
+CHECK_INTERVAL = 30 # минут между проверками
+
+DEFAULT_TICKERS = ["AAPL", "TSLA", "NVDA", "SPY", "MSFT"]
+# --------------------
+
+logging.basicConfig(level=logging.INFO)
+bot = Bot(token=BOT_TOKEN)
+dp = Dispatcher()
+
+def calculate_rsi(data, period=14):
+    delta = data.diff()
+    gain = (delta.where(delta > 0, 0)).rolling(window=period).mean()
+    loss = (-delta.where(delta < 0, 0)).rolling(window=period).mean()
+    rs = gain / loss
+    return 100 - (100 / (1 + rs))
+
+@dp.message(Command("start"))
+async def cmd_start(message: types.Message):
+    await message.answer("Бот запущен! Я буду следить за RSI по тикерам: " + ", ".join(DEFAULT_TICKERS))
+
+async def check_market():
+    for ticker in DEFAULT_TICKERS:
+        df = yf.download(ticker, period="1mo", interval="1d")
+        if not df.empty:
+            rsi = calculate_rsi(df['Close'], RSI_PERIOD).iloc[-1]
+            if rsi < RSI_OVERSOLD or rsi > RSI_OVERBOUGHT:
+                status = "ПЕРЕПРОДАН (Покупай)" if rsi < RSI_OVERSOLD else "ПЕРЕКУПЛЕН (Продавай)"
+                await bot.send_message(MY_ID, f"Сигнал по {ticker}: {status}. RSI: {rsi:.2f}")
+
+async def main():
+    scheduler = AsyncIOScheduler()
+    scheduler.add_job(check_market, 'interval', minutes=CHECK_INTERVAL)
+    scheduler.start()
+    await dp.start_polling(bot)
+
+if name == "__main__":
+    asyncio.run(main())
